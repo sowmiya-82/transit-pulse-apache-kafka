@@ -1,0 +1,8 @@
+{
+  "type": "enum",
+  "name": "DelayLevel",
+  "namespace": "in.transitpulse.events",
+  "doc": "Severity bucket for how far behind schedule a route is running.",
+  "symbols": ["ON_TIME", "MINOR", "MODERATE", "SEVERE", "UNKNOWN"],
+  "default": "UNKNOWN"
+}

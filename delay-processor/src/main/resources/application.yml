@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: delay-processor
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    streams:
+      application-id: transit-delay-processor
+      # The application id is also the consumer group id and the prefix of every internal topic.
+      # Changing it starts the topology over from scratch, so it is pinned rather than generated.
+      properties:
+        default.key.serde: org.apache.kafka.common.serialization.Serdes$StringSerde
+        # Exactly-once: the offset commit and the output writes land in one transaction, so a crash
+        # mid-window cannot double-count arrivals or emit an alert twice.
+        processing.guarantee: exactly_once_v2
+        # Sub-second commits keep the dashboard live; with EOS this is also the transaction size.
+        commit.interval.ms: 1000
+        # A tiny cache flushes aggregates to the output topic promptly instead of holding them back.
+        statestore.cache.max.bytes: 1048576
+        num.stream.threads: 2
+        # Do not die on one malformed record; log it and keep the topology alive.
+        default.deserialization.exception.handler: org.apache.kafka.streams.errors.LogAndContinueExceptionHandler
+        replication.factor: 1
+        state.dir: ${STREAMS_STATE_DIR:./.kafka-streams-state}
+        # Interactive queries need this to be reachable when the topology is scaled out.
+        application.server: ${STREAMS_APP_SERVER:localhost:8092}
+
+server:
+  port: ${SERVER_PORT:8092}
+  shutdown: graceful
+
+transit:
+  kafka:
+    schema-registry-url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+  processor:
+    window-size: 15m
+    window-grace: 3m
+    dedupe-retention: 6h
+    max-plausible-delay-minutes: 180
+    min-samples-for-alert: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    in.transitpulse: INFO
+    org.apache.kafka.streams: INFO
+    org.apache.kafka: WARN

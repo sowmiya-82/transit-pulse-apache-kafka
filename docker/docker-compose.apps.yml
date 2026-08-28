@@ -1,0 +1,131 @@
+# The three Transit Pulse services, containerised.
+#
+# The base stack (docker-compose.yml) runs only infrastructure, on the assumption that you run the
+# services from your IDE. This overlay runs the services in Docker too, which is the quickest way
+# to see the whole pipeline working and the only option on a host where the JVM cannot open a
+# local socket.
+#
+#   docker compose -f docker/docker-compose.yml -f docker/docker-compose.apps.yml up -d --build
+#
+# Inside the network the services reach Kafka on the INTERNAL listener (kafka:29092), never
+# localhost:9092 — see the listener notes in docker-compose.yml.
+
+name: transit-pulse
+
+services:
+
+  ingest-service:
+    build:
+      # Project root: the build needs every module's pom to resolve the reactor.
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        MODULE: ingest-service
+    image: transit-pulse/ingest-service:latest
+    container_name: transit-ingest
+    depends_on:
+      kafka:
+        condition: service_healthy
+      schema-registry:
+        condition: service_healthy
+    ports:
+      - "8091:8091"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:29092"
+      SCHEMA_REGISTRY_URL: "http://schema-registry:8081"
+      SERVER_PORT: 8091
+      INGEST_ENABLED: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --fail http://localhost:8091/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+    networks:
+      - transit-net
+    restart: unless-stopped
+
+  delay-processor:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        MODULE: delay-processor
+    image: transit-pulse/delay-processor:latest
+    container_name: transit-delay-processor
+    depends_on:
+      kafka:
+        condition: service_healthy
+      schema-registry:
+        condition: service_healthy
+      # The topology's input topics are declared by ingest-service and the broker does not
+      # auto-create topics, so the processor must not start first.
+      ingest-service:
+        condition: service_healthy
+    ports:
+      - "8092:8092"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:29092"
+      SCHEMA_REGISTRY_URL: "http://schema-registry:8081"
+      SERVER_PORT: 8092
+      STREAMS_STATE_DIR: /app/state
+      STREAMS_APP_SERVER: "delay-processor:8092"
+    volumes:
+      # Streams state is rebuildable from the changelog topics, but keeping it across restarts
+      # turns a multi-minute restore into an instant start.
+      - streams-state:/app/state
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --fail http://localhost:8092/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - transit-net
+    restart: unless-stopped
+
+  alert-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        MODULE: alert-service
+    image: transit-pulse/alert-service:latest
+    container_name: transit-alert-service
+    depends_on:
+      kafka:
+        condition: service_healthy
+      schema-registry:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      ingest-service:
+        condition: service_healthy
+    ports:
+      - "8090:8090"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:29092"
+      SCHEMA_REGISTRY_URL: "http://schema-registry:8081"
+      SERVER_PORT: 8090
+      DB_URL: "jdbc:postgresql://postgres:5432/transitpulse"
+      INGEST_BASE_URL: "http://ingest-service:8091"
+      PROCESSOR_BASE_URL: "http://delay-processor:8092"
+      DB_USER: transit
+      DB_PASSWORD: transit
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --fail http://localhost:8090/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+    networks:
+      - transit-net
+    restart: unless-stopped
+
+volumes:
+  streams-state:
+
+networks:
+  transit-net:
+    name: transit-net
+    driver: bridge

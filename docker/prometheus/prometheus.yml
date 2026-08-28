@@ -1,0 +1,60 @@
+# Transit Pulse - Prometheus scrape config.
+#
+# The services can run either way, so each job lists both addresses:
+#
+#   * host.docker.internal:<port> - the service running on the HOST via
+#     `mvn spring-boot:run`. Docker Desktop resolves that name out of the box;
+#     on Linux the compose file adds it via extra_hosts.
+#   * <service-name>:<port>       - the service running in Docker through
+#     docker-compose.apps.yml, resolved by the transit-net network.
+#
+# Whichever way you run them, one target per job answers and the other shows as
+# down. That is expected: it is a local development stack, not a production one,
+# and listing both means the config needs no edit when you switch.
+#
+# Each app exposes Micrometer metrics at /actuator/prometheus (management
+# endpoint exposure already includes "prometheus" in application.yml).
+
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+  external_labels:
+    stack: transit-pulse-local
+
+scrape_configs:
+
+  # Ingest: MTC API polling, dedupe cache, produced arrival events.
+  - job_name: ingest-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:8091", "ingest-service:8091"]
+        labels:
+          service: ingest-service
+          tier: ingest
+
+  # Delay processor: Kafka Streams topology, windowed aggregates, EOS transactions.
+  - job_name: delay-processor
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:8092", "delay-processor:8092"]
+        labels:
+          service: delay-processor
+          tier: processing
+
+  # Alert service: subscription matching and notification dispatch.
+  - job_name: alert-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["host.docker.internal:8090", "alert-service:8090"]
+        labels:
+          service: alert-service
+          tier: alerting
+
+  # Prometheus scraping itself - useful for spotting scrape failures.
+  - job_name: prometheus
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          service: prometheus
+          tier: infra

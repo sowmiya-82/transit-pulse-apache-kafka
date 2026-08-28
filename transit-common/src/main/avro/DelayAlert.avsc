@@ -1,0 +1,20 @@
+{
+  "type": "record",
+  "name": "DelayAlert",
+  "namespace": "in.transitpulse.events",
+  "doc": "A route has crossed a delay threshold and commuters watching it should be told.",
+  "fields": [
+    {"name": "alertId", "type": "string", "doc": "Deterministic id (route + window + level) so replays do not duplicate alerts."},
+    {"name": "routeId", "type": "long"},
+    {"name": "routeNo", "type": "string"},
+    {"name": "routeName", "type": ["null", "string"], "default": null},
+    {"name": "delayLevel", "type": "in.transitpulse.events.DelayLevel"},
+    {"name": "avgDelaySeconds", "type": "double"},
+    {"name": "maxDelaySeconds", "type": "int"},
+    {"name": "activeVehicles", "type": "int"},
+    {"name": "headline", "type": "string", "doc": "Commuter-facing sentence, e.g. 'Route 29C is running 21 min late'."},
+    {"name": "windowStart", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "windowEnd", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "triggeredAt", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}

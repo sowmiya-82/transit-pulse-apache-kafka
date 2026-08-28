@@ -1,0 +1,68 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          # Caches ~/.m2 keyed on the pom files, so a build that changes no dependency
+          # does not re-download them.
+          cache: maven
+
+      - name: Build and run unit tests
+        run: mvn --batch-mode --no-transfer-progress verify
+
+      # Tagged `integration` and excluded from the default build because they need Docker.
+      # GitHub's Ubuntu runners provide it, so CI is the natural place for them to run.
+      - name: Run integration tests
+        run: mvn --batch-mode --no-transfer-progress verify -Pintegration
+
+      - name: Publish test report
+        # Runs even when the build failed: a red build is exactly when the report matters.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: '**/target/surefire-reports/*.xml'
+          if-no-files-found: ignore
+
+  docker:
+    name: Build service images
+    runs-on: ubuntu-latest
+    # No point building images from a commit whose tests do not pass.
+    needs: build
+
+    strategy:
+      matrix:
+        module: [ingest-service, delay-processor, alert-service]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build ${{ matrix.module }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          build-args: |
+            MODULE=${{ matrix.module }}
+          # Verifies the image builds; publishing needs a registry and credentials.
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

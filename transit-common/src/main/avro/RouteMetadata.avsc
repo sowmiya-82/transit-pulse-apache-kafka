@@ -1,0 +1,15 @@
+{
+  "type": "record",
+  "name": "RouteMetadata",
+  "namespace": "in.transitpulse.events",
+  "doc": "Slowly-changing route reference data. Published to a log-compacted topic and consumed as a KTable for enrichment joins.",
+  "fields": [
+    {"name": "routeId", "type": "long"},
+    {"name": "routeNo", "type": "string", "doc": "Public route label with the direction stripped, e.g. '17D'."},
+    {"name": "routeName", "type": "string", "doc": "e.g. 'Broadway - KK Nagar'."},
+    {"name": "origin", "type": ["null", "string"], "default": null},
+    {"name": "destination", "type": ["null", "string"], "default": null},
+    {"name": "direction", "type": ["null", "string"], "default": null, "doc": "UP or DOWN, where the upstream label states it. Each direction is a separate routeId."},
+    {"name": "updatedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}

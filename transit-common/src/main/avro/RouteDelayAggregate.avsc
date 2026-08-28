@@ -1,0 +1,19 @@
+{
+  "type": "record",
+  "name": "RouteDelayAggregate",
+  "namespace": "in.transitpulse.events",
+  "doc": "Intermediate accumulator held in the Streams windowed state store. Not a public contract: it exists so the aggregation can be resumed after a restart from the changelog topic.",
+  "fields": [
+    {"name": "routeId", "type": "long", "default": 0},
+    {"name": "routeNo", "type": "string", "default": ""},
+    {"name": "sumDelaySeconds", "type": "long", "default": 0},
+    {"name": "sampleCount", "type": "long", "default": 0},
+    {"name": "maxDelaySeconds", "type": "int", "default": 0},
+    {
+      "name": "vehicleIds",
+      "type": {"type": "array", "items": "long"},
+      "default": [],
+      "doc": "Distinct buses seen in this window. Bounded in practice by the number of buses on one route."
+    }
+  ]
+}

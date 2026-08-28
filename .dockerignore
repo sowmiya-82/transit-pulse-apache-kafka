@@ -1,0 +1,18 @@
+# Build output is produced inside the image by docker/Dockerfile, so the host's copy would only
+# bloat the context — except for the packaged jars, which docker/Dockerfile.local copies in
+# deliberately for a fast local rebuild.
+target/*
+*/target/*
+!*/target/*.jar
+
+.git/
+.idea/
+.vscode/
+*.iml
+
+.kafka-streams-state/
+*/.kafka-streams-state/
+
+docker/
+*.md
+.gitignore

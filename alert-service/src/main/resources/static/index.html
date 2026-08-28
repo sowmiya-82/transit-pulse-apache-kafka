@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <meta name="description" content="Transit Pulse — live Chennai MTC bus delay tracker built on Apache Kafka." />
+  <title>Transit Pulse — Live MTC Delays</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ea580c'/%3E%3Cpath d='M8 21V10a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v11' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='11.5' cy='21.5' r='2' fill='%23fff'/%3E%3Ccircle cx='20.5' cy='21.5' r='2' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;750;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- ========================================================== splash -->
+  <!-- Shown once per browser session while the first data loads. Original SVG,
+       not a downloaded video: it is a few KB rather than a few MB, needs no
+       decoding, and recolours from the same theme tokens as the rest of the app. -->
+  <div class="splash" id="splash">
+    <div class="splash-inner">
+      <svg class="splash-bus" viewBox="0 0 320 150" role="img" aria-label="Transit Pulse" focusable="false">
+        <defs>
+          <linearGradient id="sBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffd066"/><stop offset="0.55" stop-color="#ffb738"/><stop offset="1" stop-color="#f0a312"/>
+          </linearGradient>
+          <linearGradient id="sGlass" x1="0" y1="0" x2="0.4" y2="1">
+            <stop offset="0" stop-color="#dff1fb"/><stop offset="1" stop-color="#a8cfe6"/>
+          </linearGradient>
+          <linearGradient id="sTyre" x1="0" y1="0" x2="0.3" y2="1">
+            <stop offset="0" stop-color="#3d3d42"/><stop offset="1" stop-color="#17171a"/>
+          </linearGradient>
+        </defs>
+
+        <!-- road -->
+        <line class="s-road" x1="0" y1="126" x2="320" y2="126"/>
+        <g class="s-dashes">
+          <rect x="0"   y="132" width="34" height="4" rx="2"/>
+          <rect x="60"  y="132" width="34" height="4" rx="2"/>
+          <rect x="120" y="132" width="34" height="4" rx="2"/>
+          <rect x="180" y="132" width="34" height="4" rx="2"/>
+          <rect x="240" y="132" width="34" height="4" rx="2"/>
+          <rect x="300" y="132" width="34" height="4" rx="2"/>
+        </g>
+
+        <!-- speed lines -->
+        <g class="s-speed">
+          <rect x="8"  y="58" width="30" height="3.5" rx="1.75"/>
+          <rect x="0"  y="74" width="22" height="3.5" rx="1.75"/>
+          <rect x="14" y="90" width="26" height="3.5" rx="1.75"/>
+        </g>
+
+        <g class="s-vehicle">
+          <ellipse class="s-shadow" cx="176" cy="124" rx="86" ry="6"/>
+
+          <!-- body -->
+          <rect x="60" y="36" width="222" height="80" rx="18" fill="url(#sBody)"/>
+          <rect x="60" y="94" width="222" height="12" fill="#e2940a" opacity=".45"/>
+          <rect x="60" y="36" width="222" height="9" rx="4.5" fill="#ffe29b" opacity=".8"/>
+
+          <!-- windscreen + windows -->
+          <path d="M264 46 h10 a8 8 0 0 1 8 8 v26 h-18 z" fill="url(#sGlass)"/>
+          <rect x="76"  y="50" width="40" height="32" rx="7" fill="url(#sGlass)"/>
+          <rect x="124" y="50" width="40" height="32" rx="7" fill="url(#sGlass)"/>
+          <rect x="172" y="50" width="40" height="32" rx="7" fill="url(#sGlass)"/>
+          <rect x="220" y="50" width="34" height="32" rx="7" fill="url(#sGlass)"/>
+
+          <!-- destination blind -->
+          <rect x="76" y="96" width="72" height="12" rx="4" fill="#17171a" opacity=".78"/>
+          <rect x="82" y="100" width="42" height="4" rx="2" fill="#ffd066"/>
+
+          <!-- door + lights -->
+          <rect x="238" y="90" width="20" height="26" rx="4" fill="#17171a" opacity=".3"/>
+          <circle class="s-lamp" cx="276" cy="104" r="5" fill="#fff3c4"/>
+          <circle cx="66" cy="104" r="4" fill="#e35d3d"/>
+
+          <!-- wheels -->
+          <g class="s-wheel s-wheel-a">
+            <circle cx="106" cy="116" r="17" fill="url(#sTyre)"/>
+            <circle cx="106" cy="116" r="8" fill="#d7d7db"/>
+            <rect x="104.5" y="103" width="3" height="26" rx="1.5" fill="#9a9aa0"/>
+            <rect x="93" y="114.5" width="26" height="3" rx="1.5" fill="#9a9aa0"/>
+          </g>
+          <g class="s-wheel s-wheel-b">
+            <circle cx="238" cy="116" r="17" fill="url(#sTyre)"/>
+            <circle cx="238" cy="116" r="8" fill="#d7d7db"/>
+            <rect x="236.5" y="103" width="3" height="26" rx="1.5" fill="#9a9aa0"/>
+            <rect x="225" y="114.5" width="26" height="3" rx="1.5" fill="#9a9aa0"/>
+          </g>
+        </g>
+      </svg>
+
+      <h1 class="splash-title">Transit&nbsp;Pulse</h1>
+      <p class="splash-sub">Live Chennai bus delays</p>
+      <span class="splash-bar" aria-hidden="true"><i></i></span>
+    </div>
+
+    <button type="button" class="splash-skip" id="splash-skip">Skip</button>
+  </div>
+
+  <a class="skip-link" href="#routes-section">Skip to routes</a>
+
+  <div class="aurora" aria-hidden="true">
+    <span class="blob blob-a"></span>
+    <span class="blob blob-b"></span>
+    <span class="blob blob-c"></span>
+  </div>
+
+  <!-- ================================================================ header -->
+  <header class="topbar" role="banner">
+    <div class="shell topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26" focusable="false">
+            <path d="M6 22V10a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="10.5" cy="23" r="2.2" fill="currentColor"/>
+            <circle cx="21.5" cy="23" r="2.2" fill="currentColor"/>
+            <path d="M8 14h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Transit&nbsp;Pulse</span>
+          <span class="brand-sub">Chennai MTC · live delay tracker</span>
+        </span>
+      </div>
+
+      <div class="conn" id="conn" data-state="connecting" role="status" aria-live="polite">
+        <span class="conn-dot" aria-hidden="true"></span>
+        <span class="conn-text" id="conn-text">Connecting…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell page">
+
+    <!-- ============================================================== hero -->
+    <section class="hero">
+      <div class="hero-copy">
+        <h1 class="hero-title">Is your bus running late?</h1>
+        <p class="hero-sub">
+          Live delay intelligence for Chennai, computed from MTC's vehicle feed and streamed
+          through Apache&nbsp;Kafka.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-ghost" id="btn-reload">
+          <svg class="ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M16 10a6 6 0 1 1-1.8-4.3M16 3v3.5h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Reload
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-add-route">
+          <svg class="ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+          Add route
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================= stats -->
+    <section class="stat-row" aria-label="Network summary">
+      <article class="glass stat">
+        <span class="stat-label">Routes tracked</span>
+        <span class="stat-value" id="stat-routes">—</span>
+        <span class="stat-hint">being polled from MTC</span>
+      </article>
+      <article class="glass stat">
+        <span class="stat-label">Reporting now</span>
+        <span class="stat-value" id="stat-live">—</span>
+        <span class="stat-hint">buses seen this hour</span>
+      </article>
+      <article class="glass stat is-hot">
+        <span class="stat-label">Running late</span>
+        <span class="stat-value" id="stat-delayed">—</span>
+        <span class="stat-hint">10 min or worse</span>
+      </article>
+      <article class="glass stat">
+        <span class="stat-label">Worst delay</span>
+        <span class="stat-value" id="stat-worst">—</span>
+        <span class="stat-hint">current window</span>
+      </article>
+    </section>
+
+    <!-- ============================================================ routes -->
+    <section id="routes-section" tabindex="-1" aria-labelledby="routes-heading">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="routes-heading">Routes</h2>
+          <p class="section-sub" id="routes-sub">Every route Transit Pulse is watching right now.</p>
+        </div>
+      </div>
+
+      <div class="glass toolbar" role="group" aria-label="Filter routes">
+        <div class="search">
+          <svg class="search-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M13.2 13.2 17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <label class="visually-hidden" for="route-search">Search routes</label>
+          <input type="search" id="route-search" placeholder="Search route number, name or ID…"
+                 autocomplete="off" spellcheck="false" />
+          <button type="button" class="search-clear" id="route-search-clear" hidden>
+            <span class="visually-hidden">Clear search</span>
+            <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true" focusable="false">
+              <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Filter by delay">
+          <button type="button" class="seg is-active" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="seg" data-filter="delayed" aria-pressed="false">Delayed</button>
+          <button type="button" class="seg" data-filter="ontime" aria-pressed="false">On time</button>
+          <button type="button" class="seg" data-filter="nodata" aria-pressed="false">No data</button>
+        </div>
+
+        <div class="field">
+          <label for="route-sort">Sort</label>
+          <select id="route-sort">
+            <option value="delay-desc">Most delayed</option>
+            <option value="delay-asc">Least delayed</option>
+            <option value="route-asc">Route A–Z</option>
+            <option value="buses-desc">Most buses</option>
+            <option value="alerts-desc">Most alerts</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="result-line" id="route-count" role="status" aria-live="polite"></p>
+
+      <!-- loading -->
+      <div class="card-grid" id="routes-loading">
+        <div class="glass route-card is-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="glass route-card is-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="glass route-card is-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+
+      <!-- error -->
+      <div class="glass state-panel" id="routes-error" hidden role="alert">
+        <span class="state-ico state-ico-error" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" focusable="false">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M12 8v5m0 3.5v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <h3 class="state-title">Could not load routes</h3>
+        <p class="state-body" id="routes-error-detail"></p>
+        <button type="button" class="btn btn-primary" id="btn-routes-retry">Try again</button>
+      </div>
+
+      <!-- empty -->
+      <div class="glass state-panel" id="routes-empty" hidden>
+        <span class="state-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" focusable="false">
+            <path d="M5 17V9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="8.5" cy="18" r="1.6" fill="currentColor"/>
+            <circle cx="15.5" cy="18" r="1.6" fill="currentColor"/>
+          </svg>
+        </span>
+        <h3 class="state-title">No routes yet</h3>
+        <p class="state-body">Add a route to start pulling it from MTC's live feed.</p>
+        <button type="button" class="btn btn-primary" id="btn-empty-add">Add your first route</button>
+      </div>
+
+      <!-- no results -->
+      <div class="glass state-panel" id="routes-noresults" hidden>
+        <span class="state-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" focusable="false">
+            <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M15.8 15.8 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <h3 class="state-title">No routes match</h3>
+        <p class="state-body" id="routes-noresults-body"></p>
+        <button type="button" class="btn btn-ghost" id="btn-clear-route-filters">Clear filters</button>
+      </div>
+
+      <ul class="card-grid" id="route-grid" hidden></ul>
+    </section>
+
+    <!-- ========================================================== pipeline -->
+    <section class="pipeline-section" aria-labelledby="pipeline-heading">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="pipeline-heading">How the data flows</h2>
+          <p class="section-sub">
+            Producers write, the broker partitions, consumers read. Every cell is a real partition
+            and each packet lands in the partition its key actually hashes to.
+          </p>
+        </div>
+        <span class="live-pill" id="pipeline-pill"><span class="live-dot" aria-hidden="true"></span>Live</span>
+      </div>
+
+      <div class="glass pipeline" id="pipeline">
+        <div class="pipeline-empty" id="pipeline-empty">Reading the broker…</div>
+      </div>
+    </section>
+
+    <!-- ============================================================ bottom -->
+    <div class="columns">
+      <section class="glass panel" id="feed-panel" aria-labelledby="feed-heading" tabindex="-1">
+        <div class="panel-head">
+          <h2 class="panel-title" id="feed-heading">Live alert feed</h2>
+          <p class="panel-sub">Newest first · pushed over Server-Sent Events</p>
+        </div>
+
+        <div class="feed-wrap">
+          <ol class="feed" id="feed" aria-live="polite" aria-relevant="additions" aria-busy="true"></ol>
+
+          <div class="empty" id="empty" hidden>
+            <p class="empty-title" id="empty-title">No delays reported yet</p>
+            <p class="empty-body" id="empty-body">
+              Alerts show up here as soon as a route starts running more than about
+              10 minutes late. A quiet feed means the buses are on time.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass panel" aria-labelledby="subs-heading">
+        <div class="panel-head">
+          <h2 class="panel-title" id="subs-heading">My routes</h2>
+          <p class="panel-sub">Get alerted about the routes you ride</p>
+        </div>
+
+        <form class="sub-form" id="sub-form" novalidate>
+          <div class="field">
+            <label for="commuter">Your name</label>
+            <input type="text" id="commuter" name="commuterName" autocomplete="name"
+                   placeholder="e.g. Anitha" maxlength="60" />
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="routeNo">Route number</label>
+              <input type="text" id="routeNo" name="routeNo" inputmode="text"
+                     placeholder="e.g. 21G" maxlength="16" />
+            </div>
+            <div class="field">
+              <label for="minimumLevel">Alert me from</label>
+              <select id="minimumLevel" name="minimumLevel">
+                <option value="MINOR">Minor delay</option>
+                <option value="MODERATE" selected>Moderate delay</option>
+                <option value="SEVERE">Severe delay</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" type="submit" id="sub-submit">Add route</button>
+
+          <p class="form-msg" id="form-msg" role="status" aria-live="polite" hidden></p>
+        </form>
+
+        <div class="subs-list-wrap">
+          <h3 class="subs-list-heading" id="subs-list-heading">Subscribed routes</h3>
+          <ul class="subs-list" id="subs-list" aria-labelledby="subs-list-heading"></ul>
+          <p class="subs-empty" id="subs-empty">
+            Enter your name above to load your saved routes, or add your first one.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================================================== delay history -->
+    <section class="glass panel history-panel" id="history-panel" aria-labelledby="history-heading">
+      <div class="panel-head history-head">
+        <div>
+          <h2 class="panel-title" id="history-heading">Delay history</h2>
+          <p class="panel-sub">Average delay per 15-minute window · compare up to 6 routes</p>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Time range">
+          <button type="button" class="seg" data-hours="1">1h</button>
+          <button type="button" class="seg is-active" data-hours="6" aria-pressed="true">6h</button>
+          <button type="button" class="seg" data-hours="24">24h</button>
+        </div>
+      </div>
+
+      <div class="history-body">
+        <div class="route-picker" id="route-picker" role="group" aria-label="Routes to compare"></div>
+
+        <div class="chart-wrap">
+          <svg class="chart" id="chart" viewBox="0 0 840 300" role="img"
+               aria-labelledby="chart-title" preserveAspectRatio="xMidYMid meet">
+            <title id="chart-title">Average bus delay over time, by route</title>
+          </svg>
+          <div class="chart-tip" id="chart-tip" hidden aria-hidden="true"></div>
+          <p class="chart-empty" id="chart-empty" hidden></p>
+        </div>
+
+        <ul class="legend" id="legend"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-foot">
+    <div class="shell">
+      <p>Streamed from Apache Kafka · <code>ingest-service</code> → <code>delay-processor</code> → <code>alert-service</code></p>
+    </div>
+  </footer>
+
+  <!-- ====================================================== add-route modal -->
+  <div class="modal-scrim" id="add-scrim" hidden>
+    <div class="modal glass" id="add-modal" role="dialog" aria-modal="true" aria-labelledby="add-title">
+      <header class="modal-head">
+        <h2 class="modal-title" id="add-title">Add a route to watch</h2>
+        <button type="button" class="btn-icon" id="add-close">
+          <span class="visually-hidden">Close</span>
+          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
+            <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+          </svg>
+        </button>
+      </header>
+
+      <form id="add-form" novalidate>
+        <p class="modal-body">
+          Enter MTC's internal route ID. Transit Pulse will start polling it every 30 seconds and
+          it will appear in the grid above.
+        </p>
+
+        <div class="field">
+          <label for="add-route-id">Route ID</label>
+          <input type="text" id="add-route-id" inputmode="numeric" autocomplete="off"
+                 placeholder="e.g. 32739" maxlength="12"
+                 aria-describedby="add-hint add-error" />
+          <p class="field-hint" id="add-hint">
+            32739 is 29C Perambur&nbsp;→&nbsp;Besant Nagar. 32740 is the return.
+          </p>
+          <p class="field-error" id="add-error" role="alert" hidden></p>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="add-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="add-submit">Start watching</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================= confirm modal -->
+  <div class="modal-scrim" id="confirm-scrim" hidden>
+    <div class="modal glass" role="alertdialog" aria-modal="true"
+         aria-labelledby="confirm-title" aria-describedby="confirm-body">
+      <h2 class="modal-title" id="confirm-title"></h2>
+      <p class="modal-body" id="confirm-body"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="confirm-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== mascot pop-up -->
+  <!-- An animated SVG rather than a GIF: it scales without pixelating, weighs a few
+       KB instead of a few hundred, recolours itself from the theme tokens, and can
+       change expression by severity. A raster GIF could do none of that. -->
+  <div class="mascot-pop" id="mascot-pop" hidden aria-hidden="true">
+    <div class="mascot-stage">
+      <svg class="mascot" viewBox="0 0 140 170" role="img" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="mSkin" x1="0" y1="0" x2="0.3" y2="1">
+            <stop offset="0" stop-color="#f9d3ae"/><stop offset="1" stop-color="#e5a475"/>
+          </linearGradient>
+          <linearGradient id="mHat" x1="0.1" y1="0" x2="0.9" y2="1">
+            <stop offset="0" stop-color="#ffe29b"/><stop offset="0.45" stop-color="#ffb738"/><stop offset="1" stop-color="#c98b06"/>
+          </linearGradient>
+          <linearGradient id="mBrim" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f0a312"/><stop offset="1" stop-color="#a06f04"/>
+          </linearGradient>
+          <linearGradient id="mOv" x1="0.1" y1="0" x2="0.9" y2="1">
+            <stop offset="0" stop-color="#ffd066"/><stop offset="0.5" stop-color="#f7ad20"/><stop offset="1" stop-color="#b87f05"/>
+          </linearGradient>
+          <linearGradient id="mTee" x1="0" y1="0" x2="0.2" y2="1">
+            <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dedbd8"/>
+          </linearGradient>
+          <linearGradient id="mBoot" x1="0" y1="0" x2="0.2" y2="1">
+            <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#1e40af"/>
+          </linearGradient>
+          <linearGradient id="mBox" x1="0" y1="0" x2="0.3" y2="1">
+            <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#1d4ed8"/>
+          </linearGradient>
+          <linearGradient id="mBeard" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#815034"/><stop offset="1" stop-color="#4f2d19"/>
+          </linearGradient>
+          <radialGradient id="mGloss" cx="0.32" cy="0.22" r="0.55">
+            <stop offset="0" stop-color="#ffffff" stop-opacity="0.6"/>
+            <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <ellipse class="m-shadow" cx="70" cy="163" rx="37" ry="5.5"/>
+
+        <g class="m-body">
+          <path d="M46 138 h20 v14 a5 5 0 0 1-5 5 H40 a4 4 0 0 1-4-4 v-2 a6 6 0 0 1 4-5 l6-2 z" fill="url(#mBoot)"/>
+          <path d="M74 138 h20 v10 l6 2 a6 6 0 0 1 4 5 v2 a4 4 0 0 1-4 4 H79 a5 5 0 0 1-5-5 z" fill="url(#mBoot)"/>
+          <path d="M36 152 h30 v3 a2 2 0 0 1-2 2 H38 a2 2 0 0 1-2-2 z" fill="#1e3a8a"/>
+          <path d="M74 152 h30 v3 a2 2 0 0 1-2 2 H76 a2 2 0 0 1-2-2 z" fill="#1e3a8a"/>
+
+          <rect x="49" y="112" width="18" height="32" rx="9" fill="url(#mOv)"/>
+          <rect x="73" y="112" width="18" height="32" rx="9" fill="url(#mOv)"/>
+          <rect x="49" y="112" width="6" height="32" rx="3" fill="#ffffff" opacity=".12"/>
+
+          <rect x="38" y="72" width="64" height="52" rx="22" fill="url(#mTee)"/>
+          <path d="M40 92 h60 v14 a18 18 0 0 1-18 18 H58 a18 18 0 0 1-18-18 z" fill="url(#mOv)"/>
+          <path d="M52 70 h36 v26 a6 6 0 0 1-6 6 H58 a6 6 0 0 1-6-6 z" fill="url(#mOv)"/>
+          <rect x="50" y="66" width="10" height="30" rx="5" fill="url(#mOv)"/>
+          <rect x="80" y="66" width="10" height="30" rx="5" fill="url(#mOv)"/>
+          <rect x="61" y="78" width="18" height="15" rx="4" fill="#ffffff" opacity=".22"/>
+          <circle cx="56" cy="97" r="2.2" fill="#fde68a"/>
+          <circle cx="84" cy="97" r="2.2" fill="#fde68a"/>
+
+          <g class="m-arm-left">
+            <rect x="24" y="80" width="16" height="34" rx="8" fill="url(#mOv)"/>
+            <circle cx="32" cy="117" r="9" fill="url(#mSkin)"/>
+          </g>
+          <rect x="12" y="122" width="40" height="24" rx="6" fill="url(#mBox)"/>
+          <rect x="12" y="130" width="40" height="6" fill="#1e3a8a" opacity=".55"/>
+          <path d="M27 116 h10 a3 3 0 0 1 3 3 v3 h-16 v-3 a3 3 0 0 1 3-3 z" fill="#1d4ed8"/>
+          <rect x="16" y="126" width="8" height="3" rx="1.5" fill="#ffffff" opacity=".45"/>
+
+          <g class="m-arm-wave">
+            <rect x="100" y="78" width="16" height="32" rx="8" fill="url(#mOv)"/>
+            <circle cx="108" cy="74" r="10" fill="url(#mSkin)"/>
+            <circle cx="108" cy="72" r="4.4" fill="none" stroke="#d99a6c" stroke-width="2"/>
+          </g>
+
+          <g class="m-head">
+            <circle cx="44" cy="58" r="6.5" fill="url(#mSkin)"/>
+            <circle cx="96" cy="58" r="6.5" fill="url(#mSkin)"/>
+            <circle cx="70" cy="54" r="30" fill="url(#mSkin)"/>
+
+            <ellipse cx="70" cy="76" rx="25.5" ry="15" fill="url(#mBeard)"/>
+            <ellipse cx="46" cy="62" rx="7" ry="11" fill="url(#mBeard)"/>
+            <ellipse cx="94" cy="62" rx="7" ry="11" fill="url(#mBeard)"/>
+
+            <ellipse cx="70" cy="72" rx="8.5" ry="5" fill="#7d3f2e"/>
+            <path d="M62.5 70.5 q7.5 5 15 0 q-7.5 8-15 0 z" fill="#ffffff"/>
+
+            <ellipse cx="70" cy="64" rx="13" ry="4.6" fill="url(#mBeard)"/>
+            <ellipse cx="70" cy="57" rx="5.2" ry="4.3" fill="#eeae82"/>
+
+            <g class="m-eye">
+              <circle cx="60" cy="47" r="4.6" fill="#ffffff"/>
+              <circle cx="61" cy="47" r="3" fill="#3b2416"/>
+              <circle cx="62.2" cy="45.8" r="1.1" fill="#ffffff"/>
+            </g>
+            <g class="m-eye">
+              <circle cx="80" cy="47" r="4.6" fill="#ffffff"/>
+              <circle cx="81" cy="47" r="3" fill="#3b2416"/>
+              <circle cx="82.2" cy="45.8" r="1.1" fill="#ffffff"/>
+            </g>
+            <path d="M54 40 q6-3.5 12-1" stroke="#5c3620" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            <path d="M74 39 q6-2.5 12 1" stroke="#5c3620" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+
+            <path d="M40 30 a30 27 0 0 1 60 0 z" fill="url(#mHat)"/>
+            <path d="M62 30 a10 25 0 0 1 16 0 z" fill="#ffffff" opacity=".8"/>
+            <rect x="33" y="28" width="74" height="9.5" rx="4.75" fill="url(#mBrim)"/>
+            <ellipse cx="70" cy="5" rx="7" ry="4" fill="#a06f04"/>
+            <ellipse cx="57" cy="15" rx="11" ry="6.5" fill="url(#mGloss)"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="mascot-copy">
+      <span class="mascot-tag" id="mascot-tag"></span>
+      <p class="mascot-title" id="mascot-title"></p>
+      <p class="mascot-body" id="mascot-body"></p>
+      <span class="mascot-timer" aria-hidden="true"><i></i></span>
+    </div>
+
+    <button type="button" class="mascot-close" id="mascot-close">
+      <span class="visually-hidden">Dismiss</span>
+      <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true" focusable="false">
+        <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <!-- ============================================================ templates -->
+  <template id="tpl-route-card">
+    <li class="route-card" tabindex="0" role="button">
+      <!-- Media block: the delay figure gets the same visual weight a photo has in a
+           product card, because it is the one number a commuter is actually here for. -->
+      <div class="rc-media">
+        <div class="rc-media-tools">
+          <button type="button" class="rc-tool rc-remove" hidden>
+            <span class="visually-hidden">Stop watching this route</span>
+            <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true" focusable="false">
+              <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            </svg>
+          </button>
+          <span class="rc-tool rc-watching" hidden title="Being polled from MTC">
+            <span class="visually-hidden">Being polled</span>
+            <svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true" focusable="false">
+              <circle cx="10" cy="10" r="3" fill="currentColor"/>
+              <circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55"/>
+            </svg>
+          </span>
+        </div>
+
+        <span class="rc-pill"></span>
+
+        <div class="rc-figure">
+          <span class="rc-delay-value"></span>
+          <span class="rc-delay-unit"></span>
+        </div>
+
+        <p class="rc-name"></p>
+      </div>
+
+      <div class="rc-foot">
+        <div class="rc-info">
+          <span class="rc-no"></span>
+          <p class="rc-meta"></p>
+        </div>
+        <span class="rc-cta">Details</span>
+      </div>
+    </li>
+  </template>
+
+  <template id="tpl-alert">
+    <li class="card" tabindex="-1">
+      <div class="card-top">
+        <span class="route-no"></span>
+        <span class="badge"><span class="badge-dot" aria-hidden="true"></span><span class="badge-text"></span></span>
+      </div>
+      <p class="headline"></p>
+      <p class="route-name"></p>
+      <dl class="metrics">
+        <div class="metric"><dt>Avg delay</dt><dd class="m-avg"></dd></div>
+        <div class="metric"><dt>Peak</dt><dd class="m-max"></dd></div>
+        <div class="metric"><dt>Buses reporting</dt><dd class="m-buses"></dd></div>
+      </dl>
+      <div class="card-foot">
+        <time class="rel-time"></time>
+        <span class="update-tag" hidden>Updated</span>
+      </div>
+    </li>
+  </template>
+
+  <template id="tpl-sub">
+    <li class="sub-item">
+      <div class="sub-main">
+        <span class="sub-route"></span>
+        <span class="sub-level"></span>
+      </div>
+      <button type="button" class="btn-icon sub-del" title="Remove route">
+        <span class="visually-hidden">Remove route</span>
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
+          <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+        </svg>
+      </button>
+    </li>
+  </template>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "type": "record",
+  "name": "RouteDelaySnapshot",
+  "namespace": "in.transitpulse.events",
+  "doc": "Windowed delay summary for one route, emitted by the Kafka Streams topology.",
+  "fields": [
+    {"name": "routeId", "type": "long"},
+    {"name": "routeNo", "type": "string"},
+    {"name": "routeName", "type": ["null", "string"], "default": null, "doc": "Filled in by the stream-table join against route metadata."},
+    {"name": "windowStart", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "windowEnd", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "avgDelaySeconds", "type": "double"},
+    {"name": "maxDelaySeconds", "type": "int"},
+    {"name": "sampleCount", "type": "long", "doc": "Number of observed stop arrivals in the window."},
+    {"name": "activeVehicles", "type": "int", "doc": "Distinct buses contributing to this window."},
+    {"name": "delayLevel", "type": "in.transitpulse.events.DelayLevel", "default": "UNKNOWN"},
+    {"name": "computedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}

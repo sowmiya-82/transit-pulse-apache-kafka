@@ -1,0 +1,28 @@
+{
+  "type": "record",
+  "name": "StopArrival",
+  "namespace": "in.transitpulse.events",
+  "doc": "One bus's scheduled-versus-actual arrival at one stop. This is the raw delay signal the whole system is built on.",
+  "fields": [
+    {"name": "routeId", "type": "long"},
+    {"name": "routeNo", "type": "string"},
+    {"name": "stationId", "type": "long"},
+    {"name": "stationName", "type": "string"},
+    {"name": "vehicleId", "type": "long"},
+    {"name": "vehicleNumber", "type": "string"},
+    {"name": "serviceDate", "type": {"type": "int", "logicalType": "date"}, "doc": "Operating day in Asia/Kolkata that this arrival belongs to."},
+    {"name": "scheduledMinuteOfDay", "type": "int", "doc": "Timetabled arrival, minutes past midnight local time."},
+    {"name": "actualMinuteOfDay", "type": ["null", "int"], "default": null, "doc": "Observed arrival; null when the bus has not reached this stop yet."},
+    {"name": "delaySeconds", "type": ["null", "int"], "default": null, "doc": "actual - scheduled. Negative means running early."},
+    {"name": "stopCovered", "type": "boolean", "default": false, "doc": "True once the bus has passed this stop, i.e. the delay is observed rather than predicted."},
+    {"name": "distanceOnRouteKm", "type": ["null", "double"], "default": null},
+    {
+      "name": "arrivedAt",
+      "type": ["null", {"type": "long", "logicalType": "timestamp-millis"}],
+      "default": null,
+      "doc": "When the bus actually reached this stop. This is the event time the whole topology windows on. Nullable with a default so the field could be added to an existing topic without breaking readers."
+    },
+    {"name": "observedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "When the feed reported this arrival to us. Often hours after arrivedAt: the upstream keeps re-serving a completed trip."},
+    {"name": "ingestedAt", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}

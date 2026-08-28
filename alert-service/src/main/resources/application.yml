@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: alert-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    client-id: transit-alerts
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/transitpulse}
+    username: ${DB_USER:transit}
+    password: ${DB_PASSWORD:transit}
+    hikari:
+      maximum-pool-size: 10
+      pool-name: transit-alert-pool
+  jpa:
+    hibernate:
+      # Flyway owns the schema. Hibernate only checks that the mapping still matches it, which
+      # turns a drifted entity into a startup failure instead of a runtime surprise.
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    # Baseline at 0, not the default 1. The Docker stack seeds some tables from
+    # docker/postgres/init.sql, which makes the schema non-empty on first run; with the default
+    # baseline Flyway would mark V1 as already applied and never create alert_history.
+    baseline-version: 0
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8090}
+  shutdown: graceful
+
+transit:
+  kafka:
+    schema-registry-url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+  routes:
+    # The routes screen aggregates the other two services. Defaults are the host ports (IDE
+    # workflow); the Docker overlays override them with in-network names.
+    ingest-base-url: ${INGEST_BASE_URL:http://localhost:8091}
+    processor-base-url: ${PROCESSOR_BASE_URL:http://localhost:8092}
+    timeout: 4s
+  alert:
+    # The consumer group is the unit of scaling and of offset tracking. Renaming it makes the
+    # service re-read the topic from the beginning, so it stays fixed in configuration.
+    consumer-group: transit-alert-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    in.transitpulse: INFO
+    org.apache.kafka: WARN

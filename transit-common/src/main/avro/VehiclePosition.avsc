@@ -1,0 +1,28 @@
+{
+  "type": "record",
+  "name": "VehiclePosition",
+  "namespace": "in.transitpulse.events",
+  "doc": "A single GPS observation of one bus, as reported by the MTC ITS platform.",
+  "fields": [
+    {"name": "vehicleId", "type": "long", "doc": "Stable fleet identifier assigned by MTC."},
+    {"name": "vehicleNumber", "type": "string", "doc": "Human-readable fleet number, e.g. K0076."},
+    {"name": "routeId", "type": "long", "doc": "Directional route identifier (up and down are distinct ids)."},
+    {"name": "routeNo", "type": "string", "doc": "Public route label, e.g. '29C R1'."},
+    {"name": "serviceType", "type": ["null", "string"], "default": null, "doc": "Ordinary, Express, AC, Deluxe..."},
+    {"name": "latitude", "type": "double"},
+    {"name": "longitude", "type": "double"},
+    {"name": "heading", "type": ["null", "int"], "default": null, "doc": "Compass bearing in degrees, when the device reports it."},
+    {"name": "crowdLevel", "type": ["null", "int"], "default": null, "doc": "Occupancy hint reported by the on-board device."},
+    {"name": "tripPosition", "type": ["null", "int"], "default": null},
+    {
+      "name": "observedAt",
+      "type": {"type": "long", "logicalType": "timestamp-millis"},
+      "doc": "When the bus actually reported this position (event time; drives all windowing)."
+    },
+    {
+      "name": "ingestedAt",
+      "type": {"type": "long", "logicalType": "timestamp-millis"},
+      "doc": "When Transit Pulse pulled it from the upstream API (processing time; used to measure ingest lag)."
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+spring:
+  application:
+    name: ingest-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    client-id: transit-ingest
+
+server:
+  # 8081 belongs to Schema Registry in the local stack, so the services start at 8091.
+  port: ${SERVER_PORT:8091}
+  shutdown: graceful
+
+transit:
+  kafka:
+    schema-registry-url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+  mtc:
+    base-url: ${MTC_BASE_URL:https://mobilegatewayapi.mtcbusits.in/passangermobileapi}
+    connect-timeout: 10s
+    read-timeout: 30s
+    language: en
+    device-type: WEB
+  ingest:
+    enabled: ${INGEST_ENABLED:true}
+    # Busy Chennai corridors, verified to carry live vehicles. These are always polled even when
+    # the catalogue reports no active fleets, because that field is not always populated.
+    seed-routes:
+      - 32739   # 29C  Perambur B.T -> Besant Nagar
+      - 32740   # 29C  Besant Nagar -> Perambur B.T
+    max-watched-routes: 40
+    poll-interval: 30s
+    catalog-refresh-interval: 15m
+    # Deliberately gentle on a public service we do not own.
+    requests-per-second: 2
+    worker-threads: 4
+    dedupe-ttl: 6h
+    dedupe-cache-size: 200000
+
+resilience4j:
+  ratelimiter:
+    instances:
+      mtcApi:
+        limit-for-period: 2
+        limit-refresh-period: 1s
+        timeout-duration: 20s
+  retry:
+    instances:
+      mtcApi:
+        max-attempts: 3
+        wait-duration: 2s
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException
+        ignore-exceptions:
+          # An open circuit is a decision, not a blip. Retrying against it just burns attempts
+          # before landing on the same fallback.
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+  circuitbreaker:
+    instances:
+      mtcApi:
+        sliding-window-size: 20
+        failure-rate-threshold: 60
+        wait-duration-in-open-state: 60s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    in.transitpulse: INFO
+    org.apache.kafka: WARN

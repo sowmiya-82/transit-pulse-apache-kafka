@@ -1,0 +1,36 @@
+# Fast local image: packages a jar that was already built on the host.
+#
+# The sibling `Dockerfile` builds from source inside the image and works from a clean clone, which
+# is what CI uses. It also re-resolves every dependency on a cold cache, which is a slow way to
+# test a one-line change. This one skips straight to the runtime layer.
+#
+# Build the jars first:
+#   mvn package -DskipTests
+#
+# Then:
+#   docker compose -f docker/docker-compose.yml -f docker/docker-compose.apps.local.yml up -d --build
+#
+# Build context is the PROJECT ROOT.
+
+FROM eclipse-temurin:21-jre
+
+# curl is here for the compose healthchecks, not for the application.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd --system transit && useradd --system --gid transit --home /app transit
+
+WORKDIR /app
+
+ARG MODULE
+# Spring Boot's repackage goal also leaves the plain jar behind, so match only the executable one.
+COPY ${MODULE}/target/${MODULE}-*.jar /app/app.jar
+
+RUN mkdir -p /app/state && chown -R transit:transit /app
+
+USER transit
+
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseContainerSupport"
+
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

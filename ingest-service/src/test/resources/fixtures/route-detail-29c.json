@@ -1,0 +1,110 @@
+{
+  "_comment": "Trimmed from a real SearchByRouteDetails_v4 response for route 32739 (29C R1, Perambur B.T -> Besant Nagar) captured on 22-08-2026. Two stops, the same two buses under each, which is exactly the repetition the mapper has to collapse.",
+  "up": {
+    "data": [
+      {
+        "routeid": 32739,
+        "stationid": 6839,
+        "stationname": "PERAMBUR B.T",
+        "from": "PERAMBUR B.T",
+        "to": "BESANT NAGAR B.T",
+        "routeno": "29C R1",
+        "distance_on_station": 0,
+        "centerlat": 13.1086,
+        "centerlong": 80.24824,
+        "responsecode": 200,
+        "isnotify": 0,
+        "vehicleDetails": [
+          {
+            "vehicleid": 3887,
+            "vehiclenumber": "K0076",
+            "servicetypeid": 78,
+            "servicetype": "Ordinary",
+            "centerlat": 12.997605683333333,
+            "centerlong": 80.25672926666667,
+            "eta": "",
+            "sch_arrivaltime": "19:56",
+            "actual_arrivaltime": "20:17",
+            "stopCoveredStatus": 1,
+            "heading": 0,
+            "crowddata": 1,
+            "tripposition": 1,
+            "lastrefreshon": "22-08-2026 22:42:23",
+            "deviceuniqueid": "864337059102682"
+          },
+          {
+            "vehicleid": 5502,
+            "vehiclenumber": "K0987",
+            "servicetypeid": 78,
+            "servicetype": "Ordinary",
+            "centerlat": 12.997385683333333,
+            "centerlong": 80.25586218333333,
+            "eta": "",
+            "sch_arrivaltime": "20:08",
+            "actual_arrivaltime": "21:33",
+            "stopCoveredStatus": 1,
+            "heading": 0,
+            "crowddata": 1,
+            "tripposition": 1,
+            "lastrefreshon": "22-08-2026 22:40:09",
+            "deviceuniqueid": "864513045642763"
+          }
+        ]
+      },
+      {
+        "routeid": 32739,
+        "stationid": 6830,
+        "stationname": "Perambur Railway Station",
+        "from": "PERAMBUR B.T",
+        "to": "BESANT NAGAR B.T",
+        "routeno": "29C R1",
+        "distance_on_station": 0.52,
+        "centerlat": 13.10802,
+        "centerlong": 80.2447,
+        "responsecode": 200,
+        "isnotify": 0,
+        "vehicleDetails": [
+          {
+            "vehicleid": 3887,
+            "vehiclenumber": "K0076",
+            "servicetypeid": 78,
+            "servicetype": "Ordinary",
+            "centerlat": 12.997605683333333,
+            "centerlong": 80.25672926666667,
+            "eta": "",
+            "sch_arrivaltime": "19:58",
+            "actual_arrivaltime": "20:18",
+            "stopCoveredStatus": 1,
+            "heading": 0,
+            "crowddata": 1,
+            "tripposition": 1,
+            "lastrefreshon": "22-08-2026 22:42:23",
+            "deviceuniqueid": "864337059102682"
+          },
+          {
+            "vehicleid": 9999,
+            "vehiclenumber": "K1234",
+            "servicetypeid": 78,
+            "servicetype": "Ordinary",
+            "centerlat": 13.05,
+            "centerlong": 80.24,
+            "eta": "",
+            "sch_arrivaltime": "22:50",
+            "actual_arrivaltime": "",
+            "stopCoveredStatus": 0,
+            "heading": 90,
+            "crowddata": 2,
+            "tripposition": 1,
+            "lastrefreshon": "22-08-2026 22:44:00",
+            "deviceuniqueid": "864337059100000"
+          }
+        ]
+      }
+    ]
+  },
+  "down": null,
+  "message": "Success",
+  "issuccess": true,
+  "rowCount": 2,
+  "responsecode": 200
+}

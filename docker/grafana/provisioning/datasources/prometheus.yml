@@ -1,0 +1,20 @@
+# Grafana datasource provisioning - Transit Pulse local stack.
+# Mounted read-only at /etc/grafana/provisioning/datasources; applied at startup.
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    # In-network address: Grafana queries Prometheus container-to-container,
+    # so this is the service name, not localhost:9090.
+    url: http://prometheus:9090
+    isDefault: true
+    uid: transit-prometheus
+    # Lets you edit it in the UI while experimenting; a restart restores this file.
+    editable: true
+    jsonData:
+      # Should match global.scrape_interval in prometheus.yml.
+      timeInterval: 10s
+      httpMethod: POST

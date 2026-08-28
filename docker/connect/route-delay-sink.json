@@ -1,0 +1,38 @@
+{
+  "name": "route-delay-sink",
+  "config": {
+    "connector.class": "io.confluent.connect.jdbc.JdbcSinkConnector",
+    "tasks.max": "1",
+
+    "topics": "transit.route-delays.v1",
+
+    "connection.url": "jdbc:postgresql://postgres:5432/transitpulse",
+    "connection.user": "transit",
+    "connection.password": "transit",
+
+    "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+    "value.converter": "io.confluent.connect.avro.AvroConverter",
+    "value.converter.schema.registry.url": "http://schema-registry:8081",
+
+    "table.name.format": "route_delay_history",
+    "auto.create": "true",
+    "auto.evolve": "true",
+    "insert.mode": "insert",
+    "pk.mode": "none",
+
+    "transforms": "renameFields",
+    "transforms.renameFields.type": "org.apache.kafka.connect.transforms.ReplaceField$Value",
+    "transforms.renameFields.renames": "routeId:route_id,routeNo:route_no,routeName:route_name,windowStart:window_start,windowEnd:window_end,avgDelaySeconds:avg_delay_seconds,maxDelaySeconds:max_delay_seconds,sampleCount:sample_count,activeVehicles:active_vehicles,delayLevel:delay_level,computedAt:computed_at",
+
+    "batch.size": "500",
+    "max.retries": "10",
+    "retry.backoff.ms": "3000",
+
+    "errors.tolerance": "all",
+    "errors.log.enable": "true",
+    "errors.log.include.messages": "true",
+    "errors.deadletterqueue.topic.name": "transit.route-delays.v1.dlq",
+    "errors.deadletterqueue.topic.replication.factor": "1",
+    "errors.deadletterqueue.context.headers.enable": "true"
+  }
+}
