@@ -10,7 +10,7 @@ this page explains everything as it goes, and [LEARN.md](LEARN.md) teaches it pr
 
 ---
 
-![Transit Pulse dashboard](docs/screenshots/02-dashboard.png)
+[Transit Pulse dashboard]
 
 > Live Chennai bus delays, computed through Apache Kafka.
 > More views in [`docs/screenshots`](docs/screenshots) — including a
